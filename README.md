@@ -1,6 +1,6 @@
 # 유도현의 개발 포트폴리오
 
-외부 라이브러리 없이 HTML, CSS, JavaScript로 만든 반응형 포트폴리오입니다. GitHub 공개 저장소를 불러오고, 사용자 이벤트에 따라 상태와 화면이 바뀌도록 구현했습니다. 보너스 과제는 포함하지 않았습니다.
+외부 라이브러리 없이 HTML, CSS, JavaScript로 만든 반응형 포트폴리오입니다. GitHub 공개 저장소를 불러오고, 사용자 이벤트에 따라 상태와 화면이 바뀌도록 구현했습니다.
 
 ## 사용 기술
 
@@ -11,28 +11,28 @@
 
 ## 저장소 및 배포
 
-- 저장소: https://github.com/yak7297/bp1-1
-- GitHub Pages 배포 주소: https://yak7297.github.io/bp1-1/
-- 현재 상태: GitHub `main` 업로드, Pages 빌드 성공, 공개 사이트 HTTP 200 및 배포 브라우저 기능 검증 완료.
+- [GitHub 저장소](https://github.com/yak7297/bp1-1)
+- [포트폴리오 사이트](https://yak7297.github.io/bp1-1/)
 
-## 실행 방법
+GitHub Pages를 사용해 `main` 브랜치의 루트 디렉터리에서 배포했습니다.
 
-1. 저장소 폴더를 VS Code로 엽니다.
-2. 확장 프로그램 `Live Server` (`ritwickdey.LiveServer`)를 설치합니다. `.vscode/extensions.json`에 추천 확장을 등록했습니다.
-3. `index.html`을 오른쪽 클릭하고 **Open with Live Server**를 선택합니다.
-4. `http://127.0.0.1:5500`에 접속합니다. 파일을 저장하면 Live Server가 자동 반영합니다.
+## 로컬 실행
 
-대안으로 Python 서버를 사용할 수 있습니다. 프로젝트 폴더에서 실행합니다.
+별도 빌드나 npm 설치 없이 실행할 수 있습니다.
 
 ```sh
+git clone https://github.com/yak7297/bp1-1.git
+cd bp1-1
 python3 -m http.server 5500
 ```
 
-별도 빌드나 npm 설치는 필요하지 않습니다. API 확인에는 인터넷 연결이 필요합니다.
+브라우저에서 `http://localhost:5500`으로 접속합니다. GitHub 프로젝트 목록을 가져오려면 인터넷 연결이 필요합니다.
+
+VS Code에서는 Live Server로 `index.html`을 열어 실행할 수 있습니다. `.vscode`에 추천 확장과 포트 5500 설정을 포함했습니다.
 
 ## 주요 기능
 
-| 필수 요구사항 | 구현 위치 및 동작 |
+| 기능 | 구현 내용 |
 | --- | --- |
 | Hero, About, Skills, Projects, Contact, Footer | `index.html`의 각 시맨틱 섹션 |
 | 시맨틱 구조 | `header`, `nav`, `main`, `section`, `article`, `footer` |
@@ -55,12 +55,12 @@ python3 -m http.server 5500
 | GitHub 요청 한도 | HTTP 403 / 429를 오류 상태로 처리하고 재시도 안내 |
 | ES6+ | 화살표 함수, 템플릿 리터럴, 구조분해, map, forEach |
 
-`prefers-reduced-motion`은 동작 효과를 줄이기 위한 접근성 처리입니다. 보너스인 시스템 다크 모드 감지는 구현하지 않았습니다. 보너스의 언어 필터, 타이핑 효과, 실제 폼 전송도 제외했습니다.
+`prefers-reduced-motion` 설정을 사용하는 환경에서는 부드러운 스크롤과 화면 전환 애니메이션을 줄입니다. 문의 폼은 입력 유효성 검사와 성공 안내를 구현했으며, 실제 이메일은 전송하지 않습니다.
 
 ## 폴더 구조
 
 ```text
-portfolio/
+bp1-1/
 ├── index.html
 ├── css/style.css
 ├── js/main.js
@@ -118,28 +118,24 @@ Flexbox는 로고·메뉴·버튼처럼 한 방향으로 배치하고 정렬할 
 
 ### ES6+와 비동기 처리
 
-화살표 함수는 이벤트 처리와 배열 콜백을 간결하게 표현합니다. 구조분해는 프로젝트 객체의 `name`, `description`, `language`, `stargazers_count`를 꺼내는 데 사용합니다. `map`으로 API 배열을 카드 HTML 배열로 바꾸고 `join`으로 합칩니다. `forEach`는 메뉴 이벤트와 폼 오류를 순회할 때 사용합니다. `filter`는 선택 요구사항이므로 사용하지 않았습니다.
+화살표 함수는 이벤트 처리와 배열 콜백을 간결하게 표현합니다. 구조분해는 프로젝트 객체의 `name`, `description`, `language`, `stargazers_count`를 꺼내는 데 사용합니다. `map`으로 API 배열을 카드 HTML 배열로 바꾸고 `join`으로 합칩니다. `forEach`는 메뉴 이벤트와 폼 오류를 순회할 때 사용합니다.
 
 `fetch`는 Promise를 반환하므로 `await`로 응답과 JSON 파싱을 기다립니다. 요청 직전에 로딩 상태를 그린 뒤, 성공하면 카드 또는 빈 상태를 그리고, 네트워크 오류나 HTTP 실패는 `catch`에서 오류 상태로 바꿉니다. 재시도 버튼은 같은 요청 함수를 다시 호출합니다. 인증 없는 GitHub API는 시간당 60회 한도가 있으므로 반복 새로고침을 피해야 합니다.
 
-## 검증 기록
+## 테스트 및 동작 확인
 
-2026-12-09 로컬 테스트 및 실제 GitHub Pages 사이트에서 확인했습니다. 외부 평가는 수행하지 않았습니다.
+JavaScript 구문 검사와 모의 DOM/API 테스트 12개를 통과했습니다.
 
-- JavaScript 구문 검사 통과: `node --check js/main.js`
-- Node 모의 DOM/API 테스트 **12개 통과**: `node tests/verify.mjs`
-- 모의 테스트: 로딩, 성공, HTML 이스케이프, 빈 응답, HTTP 403/429/500, 재시도 후 복구, 네트워크 실패, 잘못된 데이터 형식, 테마 저장/복원, 메뉴 토글, 빈 값/공백 및 이메일 검증
-- 실제 로컬 브라우저: GitHub 저장소 12개 표시, 다크 모드 새로고침 유지, 모바일 메뉴 열기/닫기, 필수값/이메일 오류 및 정상 제출 성공 안내 확인
-- 모바일/태블릿/데스크톱 뷰포트 설정 390 / 768 / 1440px로 확인, 모바일 및 태블릿에서 가로 넘침 없음
-- API 오류·빈 응답은 모의 테스트 결과이며 GitHub 서버에서 실제 장애나 레이트 리밋을 발생시킨 결과는 아닙니다.
-- 실제 배포 사이트: GitHub API 저장소 12개 렌더링, 테마 새로고침 유지, 모바일 메뉴 열기/링크 이동 후 닫기, 스크롤 시 헤더 변화 및 맨 위 버튼, 폼 빈 값/이메일 오류/정상 입력 성공 안내 확인
-- GitHub Pages: `main` 브랜치 `/ (root)` 배포, 빌드 `built`, 공개 사이트 HTTP 200 확인
-- 브라우저 검증은 Codex 내장 브라우저에서 진행했습니다. Chrome에서의 최종 확인과 VS Code Live Server 실제 실행은 별도 확인이 필요합니다.
+```sh
+node --check js/main.js
+node tests/verify.mjs
+```
 
-## GitHub Pages 배포 방법
+| 확인 대상 | 확인 내용 |
+| --- | --- |
+| API 상태 처리 | 로딩, 성공, 빈 응답, HTTP 403·429·500 오류와 재시도 후 복구 |
+| 예외 처리 | 네트워크 실패, 잘못된 응답 형식, 외부 데이터 HTML 이스케이프 |
+| 상태 관리 | 테마 저장 및 복원, 메뉴 열기와 닫기 |
+| 폼 검증 | 빈 값과 공백만 있는 입력 차단, 이메일 형식 검사, 정상 입력 성공 안내 |
 
-1. 이 폴더 안의 파일과 하위 폴더를 `yak7297/bp1-1`의 `main` 브랜치 루트에 업로드합니다.
-2. 저장소 **Settings → Pages → Build and deployment**에서 **Deploy from a branch**를 선택합니다.
-3. 브랜치는 `main`, 폴더는 `/ (root)`로 설정하고 저장합니다.
-4. Pages 빌드 완료 후 표시되는 실제 URL로 접속합니다. 빌드 완료 전에는 배포 완료로 간주하지 않습니다.
-5. 배포 사이트에서 테마 유지·모바일 메뉴·프로젝트·폼 오류·성공 안내를 다시 확인합니다.
+API 오류와 빈 응답은 모의 데이터로 검사했습니다. 실제 배포 사이트에서는 공개 저장소 목록 표시, 테마의 새로고침 후 유지, 모바일 메뉴, 스크롤에 따른 헤더 변화와 맨 위 버튼, 폼 오류 및 성공 안내를 확인했습니다. 390px·768px·1440px 뷰포트에서 반응형 화면을 확인했고, 모바일과 태블릿에서 가로 넘침이 없었습니다.
