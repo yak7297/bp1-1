@@ -53,7 +53,9 @@ VS Code에서는 Live Server로 `index.html`을 열어 실행할 수 있습니�
 | API 연동 | fetch + async/await + try/catch/finally, 요청 제한 시간 15초 |
 | 로딩 / 성공 / 실패 / 빈 목록 | `renderProjects`에서 상태별 표시, 오류 시 재시도 버튼 |
 | GitHub 요청 한도 | HTTP 403 / 429를 오류 상태로 처리하고 재시도 안내 |
-| ES6+ | 화살표 함수, 템플릿 리터럴, 구조분해, map, forEach |
+| ES6+ | 화살표 함수, 템플릿 리터럴, 구조분해, filter, map, forEach |
+| 이벤트 위임 | 프로젝트 상태 컨테이너에서 동적 재시도 버튼의 클릭 처리 |
+| 프로젝트 전처리 | filter로 비공개·보관 저장소를 제외한 뒤 map으로 카드 생성 |
 
 `prefers-reduced-motion` 설정을 사용하는 환경에서는 부드러운 스크롤과 화면 전환 애니메이션을 줄입니다. 문의 폼은 입력 유효성 검사와 성공 안내를 구현했으며, 실제 이메일은 전송하지 않습니다.
 
@@ -116,6 +118,31 @@ Flexbox는 로고·메뉴·버튼처럼 한 방향으로 배치하고 정렬할 
 
 `textContent`는 안전한 텍스트 안내에, `innerHTML`은 카드 목록과 재시도 UI를 생성할 때 사용합니다. 외부 API의 문자열을 템플릿에 넣기 전 `escapeHTML()`로 이스케이프하고, 저장소 URL은 고정 GitHub 도메인과 인코딩한 저장소 이름으로 만듭니다.
 
+### 이벤트 위임 (event delegation)
+
+재시도 버튼은 API 오류가 발생할 때 `renderProjects()`가 `innerHTML`로 생성합니다. 버튼마다 이벤트를 다시 연결하는 대신, 계속 유지되는 부모 컨테이너 `#project-status`에 클릭 리스너를 한 번 등록했습니다. 자식에서 발생한 클릭 이벤트가 부모로 전달되는 버블링을 이용하는 **이벤트 위임**입니다.
+
+```js
+statusRegion.addEventListener("click", (event) => {
+  const retryButton = event.target instanceof Element ? event.target.closest("#retry-projects") : null;
+  if (!retryButton || !statusRegion.contains(retryButton) || state.projects.status !== "error") return;
+  return loadProjects();
+});
+```
+
+`closest()`로 실제 재시도 버튼인지 확인하므로 버튼 안에 자식 요소가 있어도 처리할 수 있습니다. 일반 오류 문구 클릭은 무시하고, 버튼이 다시 만들어져도 부모의 리스너로 동작합니다. 렌더링할 때마다 이벤트를 다시 등록할 필요가 없고, 리스너의 중복 등록도 방지합니다. 재시도 클릭 → 로딩 상태 변경 → API 요청 → 성공·오류 화면 렌더링으로 이어집니다.
+
+### 배열 전처리: filter → map
+
+API 응답을 화면에 표시하기 전에 **공개 상태이며 보관 처리되지 않은 저장소**만 남깁니다. `private`은 비공개 여부, `archived`는 보관 여부이므로 둘 다 `false`인 항목이 표시 대상입니다.
+
+```js
+const visibleProjects = data.filter(({ private: isPrivate, archived }) => !isPrivate && !archived);
+state.projects = { status: "success", items: visibleProjects, error: "" };
+```
+
+`filter()`는 조건에 맞는 항목으로 새 배열을 만들며 원본 데이터와 최근 업데이트 순서를 유지합니다. 이후 `renderProjects()`에서 `items.map(...)`으로 카드 HTML을 생성합니다. 예를 들어 공개·활성 저장소 A, 비공개 저장소 B, 보관 저장소 C를 받으면 A만 카드로 표시합니다. 조건을 통과한 항목이 없으면 “표시할 프로젝트가 없습니다.”를 표시합니다.
+
 ### ES6+와 비동기 처리
 
 화살표 함수는 이벤트 처리와 배열 콜백을 간결하게 표현합니다. 구조분해는 프로젝트 객체의 `name`, `description`, `language`, `stargazers_count`를 꺼내는 데 사용합니다. `map`으로 API 배열을 카드 HTML 배열로 바꾸고 `join`으로 합칩니다. `forEach`는 메뉴 이벤트와 폼 오류를 순회할 때 사용합니다.
@@ -124,7 +151,7 @@ Flexbox는 로고·메뉴·버튼처럼 한 방향으로 배치하고 정렬할 
 
 ## 테스트 및 동작 확인
 
-JavaScript 구문 검사와 모의 DOM/API 테스트 12개를 통과했습니다.
+JavaScript 구문 검사와 모의 DOM/API 테스트 16개를 통과했습니다.
 
 ```sh
 node --check js/main.js
@@ -135,6 +162,8 @@ node tests/verify.mjs
 | --- | --- |
 | API 상태 처리 | 로딩, 성공, 빈 응답, HTTP 403·429·500 오류와 재시도 후 복구 |
 | 예외 처리 | 네트워크 실패, 잘못된 응답 형식, 외부 데이터 HTML 이스케이프 |
+| 이벤트 위임 | 버튼 자식 클릭, 반복 오류 후 재시도, 단일 리스너 유지, 일반 문구·외부 버튼 클릭 무시 |
+| 배열 전처리 | 비공개·보관 저장소 제외, 순서 및 원본 유지, 필터 결과가 빈 배열인 경우 |
 | 상태 관리 | 테마 저장 및 복원, 메뉴 열기와 닫기 |
 | 폼 검증 | 빈 값과 공백만 있는 입력 차단, 이메일 형식 검사, 정상 입력 성공 안내 |
 

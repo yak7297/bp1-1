@@ -109,7 +109,6 @@ const renderProjects = () => {
   if (status === "loading") { statusRegion.textContent = "프로젝트 로딩 중..."; return; }
   if (status === "error") {
     statusRegion.innerHTML = `<p>프로젝트를 불러올 수 없습니다.</p><p>${escapeHTML(error)}</p><button type="button" class="button secondary" id="retry-projects">다시 시도</button>`;
-    $("#retry-projects").addEventListener("click", loadProjects);
     return;
   }
   if (items.length === 0) { statusRegion.textContent = "표시할 프로젝트가 없습니다."; return; }
@@ -137,7 +136,9 @@ const loadProjects = async () => {
     }
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("저장소 목록의 형식이 올바르지 않습니다.");
-    state.projects = { status: "success", items: data, error: "" };
+    // 공개 상태이고 보관 처리되지 않은 저장소만 화면에 표시한다.
+    const visibleProjects = data.filter(({ private: isPrivate, archived }) => !isPrivate && !archived);
+    state.projects = { status: "success", items: visibleProjects, error: "" };
   } catch (error) {
     state.projects = { status: "error", items: [], error: error.name === "AbortError"
       ? "요청 시간이 초과되었습니다. 연결을 확인하고 다시 시도해 주세요."
@@ -147,6 +148,13 @@ const loadProjects = async () => {
     renderProjects();
   }
 };
+
+// 이벤트 위임: 동적으로 다시 만들어지는 재시도 버튼 대신 고정 부모에 한 번 연결한다.
+statusRegion.addEventListener("click", (event) => {
+  const retryButton = event.target instanceof Element ? event.target.closest("#retry-projects") : null;
+  if (!retryButton || !statusRegion.contains(retryButton) || state.projects.status !== "error") return;
+  return loadProjects();
+});
 
 // 입력/제출 이벤트 → 값과 오류 상태 → 필드별 오류와 성공 안내
 const validateField = (name, value) => {
